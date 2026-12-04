@@ -5,7 +5,7 @@ function getcamerainfo(sitecameras, siteid, cameraid){
     let caminfo = null;
     for (const camerainfo of sitecameras){
         if (camerainfo.siteid == siteid && camerainfo.cameraid == cameraid){
-            console.log(`siteid: ${camerainfo.siteid}, cameraid: ${camerainfo.cameraid}, videodevice: ${camerainfo.videodevice}`);
+            console.log(`[cameraInfo.getcamerainfo()] siteid: ${camerainfo.siteid}, cameraid: ${camerainfo.cameraid}, videodevice: ${camerainfo.videodevice}| rtsp: ${camerainfo.rtsp}`);
             caminfo = camerainfo;
             break;
         }        
@@ -18,7 +18,7 @@ function getCameraSettingByVideoDevice(sitecameras, siteId, videoDevice){
     let caminfo = null;
     for (const camerainfo of sitecameras){
         if ( camerainfo.siteid == siteId && camerainfo.videodevice == videoDevice && camerainfo.enabled == true ) {
-            console.log(`siteid: ${camerainfo.siteid}, cameraid: ${camerainfo.cameraid}, videodevice: ${camerainfo.videodevice}`);
+            console.log(`[cameraInfo.getCameraSettingByVideoDevice()] siteid: ${camerainfo.siteid}, cameraid: ${camerainfo.cameraid}, videodevice: ${camerainfo.videodevice}| rstp: ${camerainfo.rtsp}`);
             caminfo = camerainfo;
             break;
         }        
@@ -27,13 +27,23 @@ function getCameraSettingByVideoDevice(sitecameras, siteId, videoDevice){
 }
 
 //-------------------------------------------------------------------------------------------------
-function getffmpegtemplate(ffmpegcmd_templates, playerid, streamsource){
+function getffmpegtemplate(ffmpegcmd_templates, playerid, streamsource, runs_on=''){
     let templat = null;
-    for (const template of ffmpegcmd_templates){
-        if (template.playerid == playerid && template.streamsource == streamsource){
-            console.log(`playerid: ${template.playerid}, streamsource: ${template.streamsource}`);
-            templat = template.ffmpegcmd;
-            break;
+    if (runs_on === '') {
+        for (const template of ffmpegcmd_templates){
+            if (template.playerid == playerid && template.streamsource == streamsource){
+                console.log(`playerid: ${template.playerid}, streamsource: ${template.streamsource}`);
+                templat = template.ffmpegcmd;
+                break;
+            }        
+        }
+    } else {
+        for (const template of ffmpegcmd_templates){
+            if (template.playerid == playerid && template.streamsource == streamsource && template.runs_on == runs_on){
+                console.log(`playerid: ${template.playerid}, streamsource: ${template.streamsource}`);
+                templat = template.ffmpegcmd;
+                break;
+            }        
         }        
     }
     return templat;
@@ -81,7 +91,8 @@ function getffmpegcmd (siteid, cameraid, player, ffmpegVisualOptions, streamServ
     if (camerainfo == null)
         console.log('camerainfo is null');
     let streamsource = camerainfo.streamsource;
-    let ffmpegtemplate = getffmpegtemplate(SETTINGS.FFMPEGCMD_TEMPLATE_VS_PLAYER, player, streamsource);
+    let runs_on = camerainfo.runs_on;
+    let ffmpegtemplate = getffmpegtemplate(SETTINGS.FFMPEGCMD_TEMPLATE_VS_PLAYER, player, streamsource, runs_on);
     let ffmpegoptions = setffmpegoptions(ffmpegtemplate, camerainfo, ffmpegVisualOptions, streamServerSettings, token);
     //console.log(`ffmpegoptions: ${JSON.stringify(ffmpegoptions)}`);
     let ffmpegcmd = ffmpegtemplate;
@@ -90,7 +101,7 @@ function getffmpegcmd (siteid, cameraid, player, ffmpegVisualOptions, streamServ
         let keyname = "${" + key + "}";   
         ffmpegcmd = ffmpegcmd.replace(keyname, value); 
     }
-    //console.log(ffmpegcmd);
+    console.log("ffmpeg:" + ffmpegcmd);
     return ffmpegcmd;
 }
 

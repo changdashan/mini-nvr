@@ -37,62 +37,6 @@
 
 	<script type="text/javascript" src="../requestauthtoken.js"></script>
 	<script type="text/javascript" src="live_view_more.min.js"></script>
-        		
-	<script type="text/javascript">
-
-        let videoLiveViewMore = VideoLiveViewMore;
-		//-----------------------------------------------------------------------------------------
-		async function showLiveView(siteId, cameraId, cameraName) {
-            console.log("siteId=" + siteId + " cameraId=" + cameraId);
-
-            let cameraSetting;
-            try {
-                cameraSetting = await loadCamera(siteId, cameraId);
-            } catch (error) {
-                console.error("Failed to load camera settings; live view was not started.", error);
-                alert("Failed to load camera settings. Please try again.");
-                return;
-            }
-
-            let videoformat = 'mpeg1video';
-            if (cameraSetting.player == 'jsmpeg-h264') videoformat = 'h264';
-
-            const cameraStreamOptions = {
-                ...streamOptions,
-                fps: cameraSetting.fps,
-                width: cameraSetting.width,
-                height: cameraSetting.height,
-                b_v: cameraSetting.b_v,
-                audio: cameraSetting.audio,
-                audioformat: cameraSetting.audioformat,
-                player: cameraSetting.player,
-                videoformat: videoformat,
-            };
-
-            let playerOptions = {
-                dialog_divId:null,
-                canvas:null, 
-                videoformat: cameraStreamOptions.videoformat, 
-                audio:cameraStreamOptions.audio, 
-                audioformat:cameraStreamOptions.audioformat, 
-                width:cameraStreamOptions.width, 
-                height:cameraStreamOptions.height, 
-                videoBufferSize:4*1024*1024,
-                disableWebAssembly:true,
-            }
-
-            let cameraNode = {
-                siteId: siteId,
-                cameraId: cameraId,
-                cameraName: cameraName,
-                streamOptions: cameraStreamOptions,
-                playerOptions: playerOptions,
-            }
-
-            await videoLiveViewMore.ShowLiveViewOfCamera(cameraNode);
-		}
-
-	</script>	
 	
 </head>
 <body>

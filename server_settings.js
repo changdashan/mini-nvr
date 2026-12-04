@@ -1,4 +1,5 @@
 const RUNPROTOCOL = "https";
+const VIDEO_PLAYER = 'jsmpeg'; //'h264';
 const LAUNCH_STREAMPUMP_SERVICE = true;
 
 const CONTINUOUS_RECORDING = true;
@@ -67,8 +68,8 @@ const CV_OPTIONS = {
 const SITE_CAMERAS = [  
     {  
         "siteid":"my_home", 
-        "cameraid": "my_web_camera_1", 
-        "label":"My Web Camera 1", 
+        "cameraid": "my_web_camera_15", 
+        "label":"My Web Camera 15", 
         "videodevice":"Logi C270 HD WebCam", 
         "audiodevice":"",
         "streamsource":"video", 
@@ -80,18 +81,20 @@ const SITE_CAMERAS = [
 		"fps":25,
 		"width":1280,
 		"height":720,
+        //"c_v":"mpeg1video",   //"libx264", "h264_nvenc", "h264_qsv", "mpeg1video"
 		"b_v": "2M",
 		"audio": false,
 		"audioformat":"mp2",
         "nostats":"-nostats",
-		"player":"jsmpeg",
+		"player":`${VIDEO_PLAYER}`,      //target player: jsmpeg or jsmpeg-h264
+        "runs_on":"cpu",                 //source is video, player is jsmpeg, runs_on can only be 'cpu'. ffmpeg can't use gpu to grab source stream and transcode it to mpeg1video.                       
         "enabled":false,
     },
 
     {  
         "siteid":"my_home", 
-        "cameraid": "my_web_camera", 
-        "label":"My Web Camera", 
+        "cameraid": "my_web_camera 10", 
+        "label":"My Web Camera 10", 
         "videodevice":"Integrated Webcam", 
         "audiodevice":"",
         "streamsource":"video", 
@@ -103,11 +106,13 @@ const SITE_CAMERAS = [
 		"fps":25,
 		"width":1280,
 		"height":720,
-		"b_v": "2M",
+        //"c_v":"mpeg1video",   //"libx264", "h264_nvenc", "h264_qsv", "mpeg1video"        
+		"b_v": "4M",
 		"audio": false,
 		"audioformat":"mp2",
         "nostats":"-nostats",
-		"player":"jsmpeg",
+		"player":`${VIDEO_PLAYER}`,
+        "runs_on":"cpu",        //ffmpeg will run on cpu, cuda, qvs         
         "enabled":false,        
     }, 
     
@@ -119,18 +124,19 @@ const SITE_CAMERAS = [
         "audiodevice":"",      
         "streamsource":"rtsp", 
         "cameraip":"192.168.1.168", 
-        "rtsp":"rtsp://dchang:X142536N@192.168.1.168:554/stream0", 
+        "rtsp":"rtsp://[user]:[pwd]@192.168.1.168:554/stream0", 
         "rtspport":"554", 
         "rtspuser":"", 
         "rtsppwd":"", 
 		"fps":25,
-		"width":1280,
-		"height":720,
-		"b_v": "2M",
+		"width":1920,
+		"height":1080,       
+		"b_v": "4M",
 		"audio": false,
 		"audioformat":"mp2",
         "nostats":"-nostats",        
-		"player":"jsmpeg",
+		"player":`${VIDEO_PLAYER}`,
+        "runs_on":"cpu",       //rtsp cam can run on cpu or gpu if you have one         
         "enabled":false,
     },  
 
@@ -153,7 +159,8 @@ const SITE_CAMERAS = [
 		"audio": false,
 		"audioformat":"mp2",
         "nostats":"-nostats",        
-		"player":"jsmpeg",
+		"player":`${VIDEO_PLAYER}`,
+        "runs_on":"cpu",        //source is video, player is jsmpeg, runs_on can only be 'cpu'. ffmpeg can't use gpu to grab source stream and transcode it to mpeg1video.       
         "enabled":false,                         
     },
 
@@ -175,8 +182,9 @@ const SITE_CAMERAS = [
 		"b_v": "2M",
 		"audio": false,
 		"audioformat":"mp2",
-        "nostats":"",        
-		"player":"jsmpeg",
+        "nostats":"",   
+		"player":`${VIDEO_PLAYER}`,      //will use jsmpeg player
+        "runs_on":"cpu",        //ffmpeg will run on cpu, cuda, qvs        
         "enabled":false,                               
     },  
     
@@ -195,11 +203,13 @@ const SITE_CAMERAS = [
 		"fps":25,
 		"width":1280,
 		"height":720,
+        //"c_v":"mpeg1video",   //"libx264", "h264_nvenc", "h264_qsv", "mpeg1video"        
 		"b_v": "2M",
 		"audio": false,
 		"audioformat":"mp2",
         "nostats":"",
-		"player":"jsmpeg",
+		"player":`${VIDEO_PLAYER}`,
+        "runs_on":"cpu",        //ffmpeg will run on cpu, cuda, qvs 
         "enabled":false,                              
     }, 
     
@@ -221,54 +231,98 @@ const SITE_CAMERAS = [
 		"b_v": "2M",
 		"audio": false,
 		"audioformat":"mp2",
-        "nostats":"",        
-		"player":"jsmpeg",
+        "nostats":"",
+		"player":`${VIDEO_PLAYER}`,
+        "runs_on":"cpu",        //ffmpeg will run on cpu, cuda, qvs         
         "enabled":false,                             
     },     
      
 ]
 
+const DRAWTEXT = `-vf "drawtext=fontfile='./DejaVuSans.ttf':text='%{localtime}':fontcolor=white:fontsize=24:x=10:y=10"`;
+
 //-------------------------------------------------------------------------------------------------
 const FFMPEGCMD_TEMPLATE_VS_PLAYER = [
-    {
-        "playerid":"jsmpeg","streamsource":"video","ffmpegcmd":
-        "ffmpeg -f dshow -rtbufsize 1024M -thread_queue_size 1024 -i video=\"${VIDEODEVICE}\"${AUDIODEVICE} -vf \"drawtext=fontfile='./DejaVuSans.ttf':text='%{localtime}':fontcolor=white:fontsize=12:x=10:y=10\" -r ${FPS} -s ${WIDTH}x${HEIGHT} -pix_fmt yuv420p -c:v mpeg1video -b:v ${B_V} ${AUDIOOPTIONS} ${NOSTATS} -tune zerolatency -f mpegts ${HTTP_PROTOCOL}://${STREAM_SERVICE_IP_PORT}/${TOKEN}/streaming/${CAMERA_ID}",
+    {   
+        // No. 1
+        // use CPU
+        // 1. device: CPU
+        // 2. source: VIDEO (built-in/USB cam)
+        // 3. target: mpeg1video
+        // for built-in/USB cams as video source and target video format mpeg1video, it has to run on cpu. it cannot run on gpu (cuda)  
+        "playerid":"jsmpeg","streamsource":"video","runs_on":"cpu","ffmpegcmd":
+        "ffmpeg -rtbufsize 1024M -thread_queue_size 1024 -f dshow -i video=\"${VIDEODEVICE}\"${AUDIODEVICE} -vf \"drawtext=fontfile='./DejaVuSans.ttf':text='%{localtime}':fontcolor=white:fontsize=12:x=10:y=10\" -r ${FPS} -s ${WIDTH}x${HEIGHT} -pix_fmt yuv420p -c:v mpeg1video -b:v ${B_V} ${AUDIOOPTIONS} ${NOSTATS} -tune zerolatency -f mpegts ${HTTP_PROTOCOL}://${STREAM_SERVICE_IP_PORT}/${TOKEN}/streaming/${CAMERA_ID}",
     },
 
     {
-        "playerid":"jsmpeg","streamsource":"rtsp","ffmpegcmd":
+        // No. 2
+        // use CPU
+        // 1. device: CPU
+        // 2. source: RTSP
+        // 3. target: mpeg1video
+        // for rtsp cameras and when target video format is mpeg1video, use this template. It runs on cpu
+        "playerid":"jsmpeg","streamsource":"rtsp","runs_on":"cpu","ffmpegcmd":
         "ffmpeg -i ${RTSP} -vf \"drawtext=fontfile='./DejaVuSans.ttf':text='%{localtime}':fontcolor=white:fontsize=24:x=10:y=10\" -r ${FPS} -s ${WIDTH}x${HEIGHT} -pix_fmt yuv420p -c:v mpeg1video -b:v ${B_V} ${AUDIOOPTIONS} ${NOSTATS} -f mpegts ${HTTP_PROTOCOL}://${STREAM_SERVICE_IP_PORT}/${TOKEN}/streaming/${CAMERA_ID}",
     },
-    
-    {
-        "playerid":"jsmpeg-h264", "streamsource":"video", "ffmpegcmd":
-        "ffmpeg -f dshow -i video=\"${VIDEODEVICE}\"${AUDIODEVICE} -vf \"drawtext=fontfile='./DejaVuSans.ttf':text='%{localtime}':fontcolor=white:fontsize=12:x=10:y=10\" -r ${FPS} -s ${WIDTH}x${HEIGHT} -pix_fmt yuv420p -c:v libx264 -b:v ${B_V} -bufsize 1500k -force_key_frames \"expr:gte(t,n_forced*1)\" -profile:v baseline ${AUDIOOPTIONS} -tune zerolatency ${NOSTATS} -f mpegts ${HTTP_PROTOCOL}://${STREAM_SERVICE_IP_PORT}/${TOKEN}/streaming/${CAMERA_ID}",
-    },
 
     {
-        "playerid":"jsmpeg-h264", "streamsource":"rtsp", "ffmpegcmd":
+        // No. 3
+        // use CPU
+        // 1. device: CPU
+        // 2. source: VIDEO (built-in/USB cam)
+        // 3. target: H264
+        // for built-in/USB cameras and targeting video format H264 and there is no gpu available to use.
+        "playerid":"h264", "streamsource":"video","runs_on":"cpu","ffmpegcmd":
+        "ffmpeg -rtbufsize 100M -f dshow -i video=\"${VIDEODEVICE}\"${AUDIODEVICE} -vf \"drawtext=fontfile='./DejaVuSans.ttf':text='%{localtime}':fontcolor=white:fontsize=12:x=10:y=10\" -r ${FPS} -s ${WIDTH}x${HEIGHT} -pix_fmt yuv420p -c:v libx264 -b:v ${B_V} -bufsize 1500k -force_key_frames \"expr:gte(t,n_forced*1)\" -profile:v baseline ${AUDIOOPTIONS} -tune zerolatency ${NOSTATS} -f mpegts ${HTTP_PROTOCOL}://${STREAM_SERVICE_IP_PORT}/${TOKEN}/streaming/${CAMERA_ID}",
+    },    
+
+    {
+        // No. 4
+        // use CPU
+        // 1. device: CPU
+        // 2. source: RTSP
+        // 3. target: H264
+        // for rtsp cameras, targeting video format to be h264, and there is no gpu (cuda/qsv) available to use.
+        "playerid":"h264", "streamsource":"rtsp","runs_on":"cpu","ffmpegcmd":
         "ffmpeg -i ${RTSP} -vf \"drawtext=fontfile='./DejaVuSans.ttf':text='%{localtime}':fontcolor=white:fontsize=24:x=10:y=10\" -r ${FPS} -s ${WIDTH}x${HEIGHT} -pix_fmt yuv420p -c:v libx264 -b:v ${B_V} -bufsize 1500k -force_key_frames \"expr:gte(t,n_forced*1)\" -profile:v baseline -tune zerolatency ${NOSTATS} -f mpegts ${HTTP_PROTOCOL}://${STREAM_SERVICE_IP_PORT}/${TOKEN}/streaming/${CAMERA_ID}",
+    },
+
+    {
+        // No. 5
+        // use GPU
+        // 1. device: GPU/CUDA
+        // 2. source: RTSP
+        // 3. target: mpeg1video
+        // If you have gpu, your video source is rtsp and you want your targeting video format to be mpeg1video, then use this one
+        "playerid":"jsmpeg","streamsource":"rtsp","runs_on":"cuda","ffmpegcmd":       //
+        "ffmpeg -hwaccel cuda -i ${RTSP} -vf \"drawtext=fontfile='./DejaVuSans.ttf':text='%{localtime}':fontcolor=white:fontsize=24:x=10:y=10\" -r ${FPS} -s ${WIDTH}x${HEIGHT} -pix_fmt yuv420p -c:v mpeg1video -b:v ${B_V} ${AUDIOOPTIONS} ${NOSTATS} -f mpegts ${HTTP_PROTOCOL}://${STREAM_SERVICE_IP_PORT}/${TOKEN}/streaming/${CAMERA_ID}",
+        //For cameras supporting RTSP and targeting mpeg1video format, -hwaccel cuda can place rtsp stream load of H264/265 foramt into GPU's video decode and accelerate processing speed
+    },
+
+    {
+        // No. 6
+        // use GPU/CUDA
+        // 1. device: GPU
+        // 2. source: VIDEO (built-in/USB cam)
+        // 3. target: H264
+        // if you have gpu, your video source is video (built-in / USB cameras) , and you want your target video format to be H264, the use this one
+        "playerid":"h264", "streamsource":"video","runs_on":"cuda","ffmpegcmd":
+        //"ffmpeg -rtbufsize 1024M -f dshow -i video=\"${VIDEODEVICE}\"${AUDIODEVICE} -vf \"drawtext=fontfile='./DejaVuSans.ttf':text='%{localtime}':fontcolor=white:fontsize=12:x=10:y=10\" -r ${FPS} -s ${WIDTH}x${HEIGHT} -c:v h264_nvenc -pix_fmt yuv420p -b:v ${B_V} -bufsize 1500k -force_key_frames \"expr:gte(t,n_forced*1)\" -profile:v baseline ${AUDIOOPTIONS} ${NOSTATS} -f mpegts ${HTTP_PROTOCOL}://${STREAM_SERVICE_IP_PORT}/${TOKEN}/streaming/${CAMERA_ID}",
+        "ffmpeg -hwaccel cuda -hwaccel_output_format cuda -rtbufsize 1024M -f dshow -i video=\"${VIDEODEVICE}\"${AUDIODEVICE} -vf \"drawtext=fontfile='./DejaVuSans.ttf':text='%{localtime}':fontcolor=white:fontsize=12:x=10:y=10\" -r ${FPS} -s ${WIDTH}x${HEIGHT} -c:v h264_nvenc -pix_fmt yuv420p -b:v ${B_V} -bufsize 1500k -force_key_frames \"expr:gte(t,n_forced*1)\" -profile:v baseline ${AUDIOOPTIONS} ${NOSTATS} -f mpegts ${HTTP_PROTOCOL}://${STREAM_SERVICE_IP_PORT}/${TOKEN}/streaming/${CAMERA_ID}",
+        //it seems to work the same w/o -hwaccel cuda -hwaccel_output_format cuda 
+    },    
+
+    {
+        // No. 7
+        // Use GPU/CUDA
+        // 1. device: GPU
+        // 2. source: RTSP
+        // 3. target: H264
+        // if you have gpu, your video source is RTSP, and you want your target video format to be H264, then use this one        
+        "playerid":"h264", "streamsource":"rtsp","runs_on":"cuda","ffmpegcmd":
+        "ffmpeg -hwaccel cuda -i ${RTSP} -vf \"drawtext=fontfile='./DejaVuSans.ttf':text='%{localtime}':fontcolor=white:fontsize=24:x=10:y=10\" -r ${FPS} -s ${WIDTH}x${HEIGHT} -pix_fmt yuv420p -c:v h264_nvenc -profile:v baseline -force_key_frames \"expr:gte(t,n_forced*1)\" ${NOSTATS} -f mpegts ${HTTP_PROTOCOL}://${STREAM_SERVICE_IP_PORT}/${TOKEN}/streaming/${CAMERA_ID}",
     }, 
-
-    {
-        "playerid":"h264","streamsource":"video","ffmpegcmd":
-        "ffmpeg -f dshow -i video=\"${VIDEODEVICE}\" -r ${FPS} -s ${WIDTH}x${HEIGHT} -pix_fmt yuv420p -c:v libx264 -b:v ${B_V} -bufsize 500k -profile:v baseline -tune zerolatency -f rawvideo ${HTTP_PROTOCOL}://${STREAM_SERVICE_IP_PORT}/${TOKEN}/streaming/${CAMERA_ID}",
-    },
-
-    {
-        "playerid":"h264","streamsource":"rtsp","ffmpegcmd":
-        "",
-    },
-
-    {
-        "playerid":"webm-vp8","streamsource":"video","ffmpegcmd":
-        "ffmpeg -f dshow -i video=\"${VIDEODEVICE}\" -r ${FPS} -s ${WIDTH}x${HEIGHT} -c:v vp8 -b:v ${B_V} -g 25 -f webm ${HTTP_PROTOCOL}://${STREAM_SERVICE_IP_PORT}/${TOKEN}/streaming/${CAMERA_ID}",
-    },
-    
-    {
-        "playerid":"webm-vp8","streamsource":"rtsp","ffmpegcmd":
-        "ffmpeg.exe -buffer_size 2000000 -i rtsp://${USER_PWD}@${CAMERAIP}:${RTSPPORT}/${RTSP} -r ${FPS} -s ${WIDTH}x${HEIGHT} -f webm -v:c vp8 -g 20 ${HTTP_PROTOCOL}://${STREAM_SERVICE_IP_PORT}/${TOKEN}/streaming/${CAMERA_ID}",
-    },            
+            
 ]
 
 //-------------------------------------------------------------------------------------------------

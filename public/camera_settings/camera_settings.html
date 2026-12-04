@@ -76,24 +76,33 @@
                 <label>Site ID<input name="siteid" required maxlength="120"></label>
                 <label>Camera ID<input name="cameraid" required maxlength="120"></label>
                 <label>Label<input name="label" maxlength="200"></label>
-                <label>Stream source
-                    <select name="streamsource"><option value="video">Video device</option><option value="rtsp">RTSP</option></select>
+                <label>Stream Source
+                    <select name="streamsource"><option value="video">Video Device</option><option value="rtsp">RTSP</option></select>
                 </label>
-                <label>Video device<input name="videodevice"></label>
-                <label>Audio device<input name="audiodevice"></label>
-                <label>Camera IP<input name="cameraip"></label>
-                <label>RTSP path / URL<input name="rtsp" autocomplete="off"></label>
-                <label>RTSP port<input name="rtspport"></label>
+                <label>Video Device<input name="videodevice"></label>
+
+                <!--label>Camera IP<input name="cameraip"></label-->
+                <label>RTSP URL<input name="rtsp" autocomplete="off"></label>
+                <!--label>RTSP port<input name="rtspport"></label>
                 <label>RTSP username<input name="rtspuser" autocomplete="off"></label>
-                <label>RTSP password<input name="rtsppwd" type="password" autocomplete="new-password"></label>
-                <label>FPS<input name="fps" type="number" min="1" step="1" required></label>
+                <label>RTSP password<input name="rtsppwd" type="password" autocomplete="new-password"></label-->
+  
                 <label>Width<input name="width" type="number" min="1" step="1" required></label>
                 <label>Height<input name="height" type="number" min="1" step="1" required></label>
-                <label>Video bitrate<input name="b_v"></label>
-                <label>Audio format<input name="audioformat"></label>
-                <label>Player<input name="player"></label>
-                <label>FFmpeg stats option<input name="nostats"></label>
-                <label class="check-field"><input name="audio" type="checkbox"> Enable audio</label>
+                <label>FPS<input name="fps" type="number" min="1" step="1" required></label>                
+                <label>Video Bitrate<input name="b_v"></label>
+  
+                <!--label>Player<input name="player"></label-->
+                <label>Player
+                    <select name="player"><option value="jsmpeg">JSMpeg</option><option value="h264">H.264</option></select>
+                </label>                
+                <label>FFmpeg Stats Option<input name="nostats"></label>
+                <label>Runs On
+                    <select name="runs_on"><option value="cpu">CPU</option><option value="cuda">GPU (CUDA)</option></select>
+                </label>                
+                <label class="check-field"><input name="audio" type="checkbox" disabled> Enable Audio</label>
+                <label>Audio Device<input name="audiodevice"></label> 
+                <label>Audio Format<input name="audioformat"></label>                               
                 <label class="check-field"><input name="enabled" type="checkbox"> Camera enabled</label>
             </div>
             <div class="actions">
@@ -105,6 +114,6 @@
         </form>
     </main>
 	<script type="text/javascript" src="../requestauthtoken.js"></script>    
-    <script src="camera_settings.min.js"></script>
+    <script type="text/javascript" src="camera_settings.min.js"></script>
 </body>
 </html>
