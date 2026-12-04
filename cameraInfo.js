@@ -64,12 +64,14 @@ function setffmpegoptions(ffmpegTemplate, camerainfo, ffmpegVisualOptions, strea
     ffmpegoptions.TOKEN = token;
     ffmpegoptions.NOSTATS = camerainfo.nostats;
     if (camerainfo.streamsource === "rtsp"){
-        ffmpegoptions.CAMERA_IP = camerainfo.cameraip;
-        ffmpegoptions.RTSPPORT = camerainfo.rtspport;
         ffmpegoptions.RTSP = camerainfo.rtsp;
+        /*
+        ffmpegoptions.CAMERA_IP = camerainfo.cameraip;
+        ffmpegoptions.RTSPPORT = camerainfo.rtspport;        
         let rtsp_user = camerainfo.rtspuser;
         let rtsp_pwd = camerainfo.rtsppwd;
         ffmpegoptions.USER_PWD = `${rtsp_user}:${rtsp_pwd}`
+        */
     }
 
     ffmpegoptions.AUDIODEVICE = '';
