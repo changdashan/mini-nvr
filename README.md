@@ -310,19 +310,15 @@ Add or edit it by modifying an existing entry to the `SITE_CAMERAS` array in `se
     "siteid": "my_home",
     "cameraid": "front_door_cam",
     "label": "Front Door Camera",
+    "streamsource": "rtsp",    
     "videodevice": "",
-    "audiodevice": "",
-    "streamsource": "rtsp",
-    "cameraip": "",
-    "rtsp": "rtsp://[user]:[password]@[camera ip]:554/stream0",
-    "rtspport": "",
-    "rtspuser": "",
-    "rtsppwd": "",
+    "rtsp": "rtsp://[cam_user]:[cam_pwd]@[camera ip]:554/stream0",
     "fps": 25,
     "width": 1280,
     "height": 720,
     "b_v": "2M",
     "audio": false,
+    "audiodevice": "",    
     "audioformat": "mp2",
     "nostats": "-nostats",
     "player": "jsmpeg",
@@ -454,14 +450,6 @@ See the LICENSE file for the applicable warranty disclaimer and limitation of li
 ---
 
 ## Support
-
-**Mini-NVR** surveils your home using:
-
-- Built-in webcams.
-- USB cameras.
-- IP cameras supporting RTSP.
-
-Features include live viewing, footage review, AI-based object detection, and event notifications.
 
 For support, please email:
 
