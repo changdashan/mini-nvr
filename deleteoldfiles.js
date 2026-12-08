@@ -47,13 +47,23 @@ async function deleteOldFiles(folderPath, days) {
                         await fs.promises.unlink(fullPath);
                         deletedCount++;
 
-                        console.log(`Deleted: ${fullPath}`);
+                        console.log( `[deleteoldfiles] Deleted: ${fullPath}` );
                     }
                 }
             } catch (err) {
                 console.error(
                     `Failed to process ${fullPath}: ${err.message}`
                 );
+            }
+        }
+
+        const remainingEntries = await fs.promises.readdir(currentPath);
+        if (remainingEntries.length === 0 && currentPath !== rootPath) {
+            try {
+                await fs.promises.rmdir(currentPath);
+                console.log( `[deleteoldfiles] Deleted empty folder: ${currentPath}`);
+            } catch (err) {
+                console.error( `[deleteoldfiles] Failed to delete empty folder ${currentPath}: ${err.message}` );
             }
         }
     }
